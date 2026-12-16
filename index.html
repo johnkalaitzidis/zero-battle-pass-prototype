@@ -174,55 +174,79 @@
   /* ---------- Earn banners ---------- */
   #banners {
     position: fixed; z-index: 50; top: 8svh; left: 50%; transform: translateX(-50%);
-    width: clamp(min(76vw, 560px), 56vw, 76vw);
+    width: clamp(min(92vw, 520px), 48vw, 920px);
     display: flex; flex-direction: column; gap: 12px; pointer-events: none;
-    --l1: max(28px, 4.074svh);
-    --l2: max(28px, 2.963svh);
+    --t: max(28px, 4.4svh);   /* reward name: 48 px at 1080p */
+    --m: max(18px, 2.6svh);   /* tier, rarity, buttons: 28 px at 1080p */
+    --e: max(16px, 2.2svh);   /* track label: 24 px at 1080p */
   }
-  .banner { position: relative; pointer-events: auto; border-radius: 10px; color: #fff;
+  .banner { position: relative; pointer-events: auto; cursor: pointer; border-radius: 12px; color: #fff; font-size: var(--m);
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 1em; padding: .7em .8em .8em;
+    grid-template-areas: "thumb track close" "thumb title title" "thumb meta actions";
     box-shadow: 0 16px 44px #05061acc, inset 0 1px 0 #ffffff1a;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  .banner.free { background: linear-gradient(100deg, #1B2A4Ef5, #1B2A4Ee8); border: 1px solid #5ec8ff38; border-left: 10px solid var(--free);
+  .banner.free { background: linear-gradient(100deg, #1B2A4Ef7, #1B2A4Eeb); border: 1px solid #5ec8ff40; border-left: 8px solid var(--free);
     animation: free-in .35s ease-out both; }
-  .banner.premium { background: radial-gradient(120% 150% at 0% 0%, #ffc83d30, transparent 46%), linear-gradient(100deg, #2A1B4Ef7, #2A1B4Eeb);
+  .banner.premium { background: radial-gradient(120% 150% at 0% 0%, #ffc83d30, transparent 46%), linear-gradient(100deg, #2A1B4Ef7, #2A1B4Eed);
     border: 3px solid var(--gold); animation: prem-pop .4s ease-out both, prem-glow 3s ease-in-out .4s infinite; }
-  .banner-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 .9em; width: 100%;
-    text-align: left; border: 0; background: none; padding: .7em calc(56px + 1em) .7em .7em; border-radius: inherit; }
-  .banner-body:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-  /* Reward thumbnail: the item itself is the fastest recognition cue. */
-  .thumb { width: calc(var(--l1) * 2.3); aspect-ratio: 1; border-radius: 8px; padding: .15em; display: grid; place-items: center; }
-  .thumb svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 4px #080d3270); }
-  .banner.free .thumb { background: radial-gradient(circle at 50% 45%, #6185e6aa, #22294d 72%); border: 2px solid #5ec8ff66; }
-  .banner.premium .thumb { background: radial-gradient(circle at 50% 45%, #8764dacc, #252146 72%); border: 2px solid var(--gold); box-shadow: 0 0 18px #ffc83d55; }
-  .line1 { display: block; font-size: var(--l1); font-weight: 800; line-height: 1.1; }
-  .line1 .sub { font-weight: 600; color: #d6d2ff; }
-  .line1 .rar { display: inline-block; font-size: .6em; font-weight: 800; vertical-align: .18em; padding: .14em .45em; border-radius: 4px;
-    background: #ffffff1a; border: 1px solid #ffffff3d; color: #f1efff; letter-spacing: .02em; }
-  .line2 { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .6em; margin-top: .35em; font-size: var(--l2); }
-  .chip { display: inline-flex; align-items: center; gap: .3em; font-weight: 800; padding: .08em .5em; border-radius: 999px; line-height: 1.2; }
-  .banner.free .chip { border: 2px solid var(--free); color: #fff; }
-  .banner.premium .chip { background: var(--gold); color: #1e1440; }
-  /* The banner body is the "View in Battle Pass" action; this makes it look tappable. */
-  .cta { margin-left: auto; display: inline-flex; align-items: center; gap: .3em; font-size: .66em; font-weight: 700; color: #ece9ff;
-    padding: .4em .8em; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff30; white-space: nowrap; }
-  .banner.premium .cta { border-color: #ffc83d70; }
-  .banner-body:hover .cta { background: #ffffff26; color: #fff; }
-  .banner-x { position: absolute; top: .5em; right: .5em; width: 56px; height: 56px; border: 0; border-radius: 8px; background: none;
-    display: grid; place-items: center; color: #e7e4ff; }
-  .banner-x:hover { background: #ffffff1a; }
-  .banner-x:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .banner p { margin: 0; }
+
+  /* Thumbnail: the item art, with a rarity stripe that matches its card. */
+  .b-thumb { grid-area: thumb; width: calc(var(--t) * 2.6); aspect-ratio: 1; border-radius: 10px; padding: .2em; display: grid; place-items: center;
+    border-bottom: 6px solid; }
+  .b-thumb svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 4px #080d3270); }
+  .banner.free .b-thumb { background: radial-gradient(circle at 50% 45%, #6185e6aa, #22294d 72%); box-shadow: inset 0 0 0 2px #5ec8ff66; }
+  .banner.premium .b-thumb { background: radial-gradient(circle at 50% 45%, #8764dacc, #252146 72%); box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px #ffc83d55; }
+  [data-r="Uncommon"] { --rc: var(--uncommon); } [data-r="Rare"] { --rc: var(--rare); } [data-r="Epic"] { --rc: var(--epic); } [data-r="Legendary"] { --rc: var(--legendary); }
+  .b-thumb { border-bottom-color: var(--rc); }
+
+  /* Track label: text + shape + colour, never colour alone. */
+  .b-track { grid-area: track; justify-self: start; display: inline-flex; align-items: center; gap: .35em; font-size: var(--e); font-weight: 800;
+    padding: .15em .6em; border-radius: 999px; line-height: 1.2; }
+  .banner.free .b-track { border: 2px solid var(--free); color: #e6f6ff; }
+  .banner.premium .b-track { background: var(--gold); color: #1e1440; }
+  .b-title { grid-area: title; font-size: var(--t); font-weight: 800; line-height: 1.05; margin: .12em 0 .14em !important; text-wrap: balance; }
+  .b-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: .2em .5em; font-weight: 600; color: #d9d5ff; }
+  .b-rar { display: inline-flex; align-items: center; gap: .3em; font-weight: 800; color: var(--rc); }
+
+  .b-actions { grid-area: actions; display: flex; gap: .5em; justify-self: end; }
+  .b-btn { min-height: 48px; min-width: 48px; padding: 0 1em; border-radius: 999px; font-size: var(--m); font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: .3em; white-space: nowrap; }
+  .b-view { background: #ffffff10; border: 1px solid #ffffff45; color: #f1efff; }
+  .b-view:hover { background: #ffffff26; }
+  .b-claim { border: 0; }
+  .banner.free .b-claim { background: var(--free); color: #0b1d3a; }
+  .banner.premium .b-claim { background: var(--gold); color: #1e1440; }
+  .b-claim:hover { filter: brightness(1.1); }
+  .b-close { grid-area: close; justify-self: end; align-self: start; width: 52px; height: 52px; margin: -.35em -.35em 0 0; border: 0; border-radius: 10px;
+    background: none; color: #e7e4ff; display: grid; place-items: center; }
+  .b-close:hover { background: #ffffff1a; }
+  .banner button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* A Free banner under a Premium one shrinks, so Premium stays the headline and the pair covers less of the track. */
+  .banner.compact { padding: .5em .7em; gap: 0 .8em; grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "thumb track actions close" "thumb title actions close" "thumb meta actions close"; }
+  .banner.compact .b-thumb { width: calc(var(--t) * 1.6); border-bottom-width: 4px; }
+  .banner.compact .b-title { font-size: calc(var(--t) * .72); margin: .1em 0 !important; }
+  .banner.compact .b-track { font-size: calc(var(--e) * .9); }
+  .banner.compact .b-meta { font-size: .85em; }
+  .banner.compact .b-actions, .banner.compact .b-close { align-self: center; margin: 0; }
+
   .banner.legendary::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
     background: radial-gradient(ellipse at 50% 50%, #FF9B3Dcc, #FF9B3D33 60%, transparent 75%); animation: amber .4s ease-out both; }
   /* Queue counter hangs from the stack like a tab, so it reads as part of it. */
   .more { align-self: center; margin-top: -12px; pointer-events: auto; display: inline-flex; align-items: center; gap: .4em;
-    font-size: calc(var(--l2) * .8); font-weight: 800; color: #ece9ff; background: #12122ef2; border: 1px solid #7a74c8; border-top: 0;
+    font-size: calc(var(--m) * .9); font-weight: 800; color: #ece9ff; background: #12122ef2; border: 1px solid #7a74c8; border-top: 0;
     border-radius: 0 0 12px 12px; padding: .3em 1em .4em; box-shadow: 0 10px 24px #05061a99; }
+
   @media (max-width: 640px) {
-    #banners { width: 90vw; }
-    .thumb { width: calc(var(--l1) * 1.6); align-self: start; border-radius: 6px; }
-    .cta { display: none; }
-    .banner-body { padding-right: 56px; gap: 0 .6em; }
-    .banner-x { top: .2em; right: .1em; }
+    .banner, .banner.compact { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .6em;
+      grid-template-areas: "thumb track close" "thumb title title" "meta meta meta" "actions actions actions"; }
+    .b-thumb, .banner.compact .b-thumb { width: calc(var(--t) * 1.9); align-self: start; }
+    .b-meta { margin: .3em 0 .5em; }
+    .b-actions { justify-self: stretch; }
+    .b-actions .b-btn { flex: 1; }
+    .banner.compact .b-actions, .banner.compact .b-close { align-self: start; }
   }
 
   @keyframes free-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
@@ -542,27 +566,46 @@
     const el = document.createElement('div');
     el.className = `banner ${b.track}${r.rarity === 'Legendary' ? ' legendary' : ''}`;
     el.dataset.id = b.id;
-    const chip = b.track === 'premium'
-      ? `<span class="chip">${ICON.star('.85em')}Premium Battlepass</span>`
-      : `<span class="chip">Free</span>`;
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', `${TRACK_LABEL[b.track]} reward earned: ${r.name}`);
+    const track = b.track === 'premium'
+      ? `<p class="b-track">${ICON.star('.9em')}Premium Battlepass</p>`
+      : `<p class="b-track">Free</p>`;
     el.innerHTML = `
-      <button type="button" class="banner-body" aria-label="${r.name}, Tier ${b.tier}, ${r.rarity}, ${TRACK_LABEL[b.track]}. View in Battle Pass">
-        <span class="thumb" aria-hidden="true">${art(r.art)}</span>
-        <span class="text">
-          <span class="line1">${r.name}<span class="sub"> · Tier ${b.tier} · </span><span class="rar">${r.rarity}</span></span>
-          <span class="line2">${chip}<span class="cta">View in Battle Pass<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></span>
-        </span>
-      </button>
-      <button type="button" class="banner-x" aria-label="Dismiss ${r.name} banner">${ICON.x('28')}</button>`;
-    el.querySelector('.banner-body').addEventListener('click', () => {
-      dismiss(b.id);
-      const card = $(`card-${keyOf(b.track, b.tier)}`);
-      card.scrollIntoView({ behavior: $('reduce').checked ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
-      card.focus({ preventScroll: true });
-      card.classList.remove('spotlight'); void card.offsetWidth; card.classList.add('spotlight');
+      <div class="b-thumb" data-r="${r.rarity}" aria-hidden="true">${art(r.art)}</div>
+      ${track}
+      <p class="b-title">${r.name}</p>
+      <p class="b-meta"><span>Tier ${b.tier}</span><span aria-hidden="true">·</span><span class="b-rar" data-r="${r.rarity}"><svg width=".8em" height=".8em" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 22 12 12 22 2 12z"/></svg>${r.rarity}</span></p>
+      <div class="b-actions">
+        <button type="button" class="b-btn b-view" aria-label="View ${r.name} in Battle Pass">View<svg width=".9em" height=".9em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button type="button" class="b-btn b-claim" aria-label="Claim ${r.name}">Claim</button>
+      </div>
+      <button type="button" class="b-close" aria-label="Dismiss ${r.name}">${ICON.x('26')}</button>`;
+    const card = () => $(`card-${keyOf(b.track, b.tier)}`);
+    const view = () => {
+      const c = card();
+      dismiss(b.id, c);
+      c.scrollIntoView({ behavior: $('reduce').checked ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+      c.classList.remove('spotlight'); void c.offsetWidth; c.classList.add('spotlight');
+    };
+    el.querySelector('.b-view').addEventListener('click', view);
+    el.querySelector('.b-claim').addEventListener('click', () => {
+      const focusNext = el.contains(document.activeElement);
+      claim([keyOf(b.track, b.tier)]);
+      $('live').textContent = `${r.card || r.name} claimed.`;
+      if (focusNext) refocus(card());
     });
-    el.querySelector('.banner-x').addEventListener('click', () => dismiss(b.id));
+    el.querySelector('.b-close').addEventListener('click', () => dismiss(b.id, card()));
+    // Pointer users can tap anywhere on the banner to view the reward, as before.
+    el.addEventListener('click', e => { if (!e.target.closest('button')) view(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); dismiss(b.id, card()); } });
     return el;
+  }
+
+  // Keep keyboard focus somewhere useful when the focused banner goes away.
+  function refocus(fallback) {
+    const next = bannersEl.querySelector('.banner .b-claim');
+    (next || fallback).focus({ preventScroll: true });
   }
 
   function renderBanners() {
@@ -584,6 +627,7 @@
         }
       }
       el.style.order = i; // CSS order keeps running animations intact.
+      el.classList.toggle('compact', b.track === 'free' && visible.some(v => v.track === 'premium'));
     });
     let more = bannersEl.querySelector('.more');
     const extra = S.queue.length - visible.length;
@@ -596,9 +640,12 @@
     if (spoken.length) $('live').textContent = `Reward earned: ${spoken.join(' ')}`;
   }
 
-  function dismiss(id) {
+  function dismiss(id, fallback) {
+    const el = bannersEl.querySelector(`.banner[data-id="${id}"]`);
+    const hadFocus = el && el.contains(document.activeElement);
     S.queue = S.queue.filter(b => b.id !== id);
     renderBanners();
+    if (hadFocus && fallback) refocus(fallback);
   }
 
   // ---------- Actions ----------
