@@ -179,29 +179,51 @@
     --l1: max(28px, 4.074svh);
     --l2: max(28px, 2.963svh);
   }
-  .banner { position: relative; pointer-events: auto; border-radius: 6px; color: #fff; box-shadow: 0 10px 30px #05061a99; }
-  .banner.free { background: var(--free-panel); border-left: 10px solid var(--free); animation: free-in .35s ease-out both; }
-  .banner.premium { background: var(--prem-panel); border: 3px solid var(--gold);
-    animation: prem-pop .4s ease-out both, prem-glow 3s ease-in-out .4s infinite; }
-  .banner-body { display: block; width: 100%; text-align: left; border: 0; background: none; padding: .45em calc(56px + 1.2em) .5em .6em; border-radius: inherit; }
-  .banner-body:hover { background: #ffffff0d; }
+  .banner { position: relative; pointer-events: auto; border-radius: 10px; color: #fff;
+    box-shadow: 0 16px 44px #05061acc, inset 0 1px 0 #ffffff1a;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .banner.free { background: linear-gradient(100deg, #1B2A4Ef5, #1B2A4Ee8); border: 1px solid #5ec8ff38; border-left: 10px solid var(--free);
+    animation: free-in .35s ease-out both; }
+  .banner.premium { background: radial-gradient(120% 150% at 0% 0%, #ffc83d30, transparent 46%), linear-gradient(100deg, #2A1B4Ef7, #2A1B4Eeb);
+    border: 3px solid var(--gold); animation: prem-pop .4s ease-out both, prem-glow 3s ease-in-out .4s infinite; }
+  .banner-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 .9em; width: 100%;
+    text-align: left; border: 0; background: none; padding: .7em calc(56px + 1em) .7em .7em; border-radius: inherit; }
   .banner-body:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-  .line1 { display: block; font-size: var(--l1); font-weight: 800; line-height: 1.15; }
-  .line1 .rar { display: inline-block; font-size: .62em; font-weight: 800; vertical-align: .15em; padding: .12em .45em; border-radius: 4px;
-    background: #ffffff1f; border: 1px solid #ffffff40; color: #f1efff; letter-spacing: .02em; }
-  .line2 { display: flex; align-items: center; gap: .5em; margin-top: .3em; font-size: var(--l2); }
+  /* Reward thumbnail: the item itself is the fastest recognition cue. */
+  .thumb { width: calc(var(--l1) * 2.3); aspect-ratio: 1; border-radius: 8px; padding: .15em; display: grid; place-items: center; }
+  .thumb svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 4px #080d3270); }
+  .banner.free .thumb { background: radial-gradient(circle at 50% 45%, #6185e6aa, #22294d 72%); border: 2px solid #5ec8ff66; }
+  .banner.premium .thumb { background: radial-gradient(circle at 50% 45%, #8764dacc, #252146 72%); border: 2px solid var(--gold); box-shadow: 0 0 18px #ffc83d55; }
+  .line1 { display: block; font-size: var(--l1); font-weight: 800; line-height: 1.1; }
+  .line1 .sub { font-weight: 600; color: #d6d2ff; }
+  .line1 .rar { display: inline-block; font-size: .6em; font-weight: 800; vertical-align: .18em; padding: .14em .45em; border-radius: 4px;
+    background: #ffffff1a; border: 1px solid #ffffff3d; color: #f1efff; letter-spacing: .02em; }
+  .line2 { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .6em; margin-top: .35em; font-size: var(--l2); }
   .chip { display: inline-flex; align-items: center; gap: .3em; font-weight: 800; padding: .08em .5em; border-radius: 999px; line-height: 1.2; }
   .banner.free .chip { border: 2px solid var(--free); color: #fff; }
   .banner.premium .chip { background: var(--gold); color: #1e1440; }
-  .hint { font-size: .62em; color: #c9c5f2; font-weight: 600; }
-  @media (max-width: 640px) { .hint { display: none; } }
-  .banner-x { position: absolute; top: 0; right: .3em; width: 56px; height: 56px; min-height: calc(var(--l1) * 1.15 + .9em); border: 0; background: none;
-    display: grid; place-items: center; border-radius: 6px; color: #e7e4ff; }
+  /* The banner body is the "View in Battle Pass" action; this makes it look tappable. */
+  .cta { margin-left: auto; display: inline-flex; align-items: center; gap: .3em; font-size: .66em; font-weight: 700; color: #ece9ff;
+    padding: .4em .8em; border-radius: 999px; background: #ffffff12; border: 1px solid #ffffff30; white-space: nowrap; }
+  .banner.premium .cta { border-color: #ffc83d70; }
+  .banner-body:hover .cta { background: #ffffff26; color: #fff; }
+  .banner-x { position: absolute; top: .5em; right: .5em; width: 56px; height: 56px; border: 0; border-radius: 8px; background: none;
+    display: grid; place-items: center; color: #e7e4ff; }
   .banner-x:hover { background: #ffffff1a; }
   .banner-x:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
   .banner.legendary::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
     background: radial-gradient(ellipse at 50% 50%, #FF9B3Dcc, #FF9B3D33 60%, transparent 75%); animation: amber .4s ease-out both; }
-  .more { align-self: center; pointer-events: auto; background: #12122eee; border: 1px solid #7a74c8; border-radius: 999px; padding: .2em .8em; font-size: var(--l2); font-weight: 800; }
+  /* Queue counter hangs from the stack like a tab, so it reads as part of it. */
+  .more { align-self: center; margin-top: -12px; pointer-events: auto; display: inline-flex; align-items: center; gap: .4em;
+    font-size: calc(var(--l2) * .8); font-weight: 800; color: #ece9ff; background: #12122ef2; border: 1px solid #7a74c8; border-top: 0;
+    border-radius: 0 0 12px 12px; padding: .3em 1em .4em; box-shadow: 0 10px 24px #05061a99; }
+  @media (max-width: 640px) {
+    #banners { width: 90vw; }
+    .thumb { width: calc(var(--l1) * 1.6); align-self: start; border-radius: 6px; }
+    .cta { display: none; }
+    .banner-body { padding-right: 56px; gap: 0 .6em; }
+    .banner-x { top: .2em; right: .1em; }
+  }
 
   @keyframes free-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
   @keyframes prem-pop { 0% { opacity: 0; transform: scale(.8); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
@@ -525,8 +547,11 @@
       : `<span class="chip">Free</span>`;
     el.innerHTML = `
       <button type="button" class="banner-body" aria-label="${r.name}, Tier ${b.tier}, ${r.rarity}, ${TRACK_LABEL[b.track]}. View in Battle Pass">
-        <span class="line1">${r.name} · Tier ${b.tier} · <span class="rar">${r.rarity}</span></span>
-        <span class="line2">${chip}<span class="hint">View in Battle Pass</span></span>
+        <span class="thumb" aria-hidden="true">${art(r.art)}</span>
+        <span class="text">
+          <span class="line1">${r.name}<span class="sub"> · Tier ${b.tier} · </span><span class="rar">${r.rarity}</span></span>
+          <span class="line2">${chip}<span class="cta">View in Battle Pass<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></span>
+        </span>
       </button>
       <button type="button" class="banner-x" aria-label="Dismiss ${r.name} banner">${ICON.x('28')}</button>`;
     el.querySelector('.banner-body').addEventListener('click', () => {
@@ -565,7 +590,7 @@
     if (extra > 0) {
       if (!more) { more = document.createElement('div'); more.className = 'more'; bannersEl.appendChild(more); }
       more.style.order = 3;
-      more.textContent = `+${extra} more`;
+      more.innerHTML = `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="14" height="11" rx="2"/><path d="M7 5h12a2 2 0 0 1 2 2v9"/></svg>+${extra} more`;
     } else if (more) more.remove();
     if (logs.length) $('cue-log').innerHTML = logs.join('<br>');
     if (spoken.length) $('live').textContent = `Reward earned: ${spoken.join(' ')}`;
