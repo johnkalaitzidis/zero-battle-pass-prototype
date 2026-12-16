@@ -182,15 +182,20 @@
     position: fixed; z-index: 50; top: 8svh; left: 50%; transform: translateX(-50%);
     width: clamp(min(94vw, 520px), 56vw, 1180px);          /* spec: 56% of the screen */
     display: flex; flex-direction: column; gap: 12px; pointer-events: none;
-    --t: max(28px, 4.1svh);   /* line 1, reward name: 44 px at 1080p */
-    --m: max(18px, 2.96svh);  /* line 2, track chip and buttons: 32 px at 1080p */
-    --s: max(16px, 2.5svh);   /* tier and rarity, set on line 1 after the name */
+    container-type: inline-size;
     --display: "Saira", system-ui, sans-serif;
+  }
+  /* Type follows screen height (spec: scales with resolution) but is capped by the banner's own width,
+     so a tall, narrow window never makes the text outgrow the plate. At 1920 × 1080 both give the spec sizes. */
+  .banner, .more {
+    --t: max(28px, min(4.1svh, 4.1cqi));    /* line 1, reward name: 44 px at 1080p */
+    --m: max(18px, min(2.96svh, 2.98cqi));  /* line 2, track chip and buttons: 32 px at 1080p */
+    --s: max(16px, min(2.5svh, 2.5cqi));    /* tier and rarity, set on line 1 after the name */
   }
   .banner { position: relative; pointer-events: auto; cursor: pointer; color: #fff; font-size: var(--m); }
   .plate { --cut: 18px; position: relative; isolation: isolate; overflow: hidden;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: .75em; row-gap: .3em;
-    grid-template-areas: "thumb line1 close" "thumb track actions";
+    grid-template-areas: "thumb line1 close" "thumb line2 line2";
     padding: .5em .5em .55em .55em; }
   .banner p { margin: 0; }
 
@@ -205,7 +210,7 @@
   .banner.premium .plate { background: var(--gold); padding: 3px; display: block; }
   .banner.premium .plate > .face { --cut: 16px; position: relative; isolation: isolate; overflow: hidden;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: .75em; row-gap: .3em;
-    grid-template-areas: "thumb line1 close" "thumb track actions"; padding: calc(.5em - 3px) calc(.5em - 3px) calc(.55em - 3px) calc(.55em - 3px);
+    grid-template-areas: "thumb line1 close" "thumb line2 line2"; padding: calc(.5em - 3px) calc(.5em - 3px) calc(.55em - 3px) calc(.55em - 3px);
     background:
       repeating-linear-gradient(124deg, transparent 0 46px, #ffc83d14 46px 49px, transparent 49px 84px),
       radial-gradient(110% 160% at 0% 0%, #ffc83d2e, transparent 50%),
@@ -233,13 +238,15 @@
   .b-rar { display: inline-flex; align-items: center; gap: .28em; align-self: center; color: var(--rc); }
 
   /* Line 2: the track chip. Shape and text, never colour alone. */
-  .b-track { grid-area: track; justify-self: start; align-self: end; --cut: 7px; display: inline-flex; align-items: center; gap: .35em;
+  /* Line 2 wraps: if the chip and the buttons cannot share a row, the buttons drop below rather than overlap. */
+  .b-line2 { grid-area: line2; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .4em; min-width: 0; }
+  .b-track { flex: none; max-width: 100%; --cut: 7px; display: inline-flex; align-items: center; gap: .35em;
     font-family: var(--display); font-size: var(--m); font-weight: 800; font-stretch: 85%; line-height: 1; white-space: nowrap; padding: .2em .55em .22em; }
   .banner.free .b-track { color: #e6f6ff; background: var(--free); padding: 2px; }
   .banner.free .b-track > span { --cut: 6px; display: block; background: #1B2A4E; padding: .18em .55em .2em; }
   .banner.premium .b-track { background: var(--gold); color: #1e1440; }
 
-  .b-actions { grid-area: actions; display: flex; gap: .4em; justify-self: end; align-self: end; }
+  .b-actions { display: flex; gap: .4em; margin-left: auto; }
   .b-btn { --cut: 9px; min-height: 48px; min-width: 48px; border: 0; padding: 0; background: none;
     font-family: var(--display); font-size: var(--m); font-weight: 800; font-stretch: 85%; line-height: 1; }
   .b-btn > span { display: flex; align-items: center; justify-content: center; gap: .25em; height: 100%; min-height: 48px; padding: .22em .75em; white-space: nowrap; }
@@ -265,14 +272,14 @@
     background: #12122ef2; padding: .3em 1em .4em; box-shadow: inset 0 0 0 1px #7a74c8;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px)); }
 
-  @media (max-width: 640px) {
+  @container (max-width: 600px) {
     .plate, .banner.premium .plate > .face { column-gap: .55em;
-      grid-template-areas: "thumb line1 close" "track track track" "actions actions actions"; }
+      grid-template-areas: "thumb line1 close" "line2 line2 line2"; }
     .b-thumb { width: calc(var(--t) * 2.1); align-self: start; }
     .b-line1 { flex-direction: column; align-items: flex-start; }
     .b-meta > .b-sep:first-child { display: none; }
-    .b-track { margin-top: .5em; }
-    .b-actions { justify-self: stretch; margin-top: .45em; }
+    .b-line2 { margin-top: .4em; }
+    .b-actions { flex: 1 1 100%; }
     .b-actions .b-btn { flex: 1; }
   }
 
@@ -603,11 +610,11 @@
       <div class="b-thumb cut" data-r="${r.rarity}" aria-hidden="true"><div class="cut">${art(r.art)}<i></i></div></div>
       <p class="b-line1"><span class="b-title">${r.name}</span><span class="b-meta"><span class="b-sep" aria-hidden="true">·</span><span>Tier ${b.tier}</span><span class="b-sep" aria-hidden="true">·</span><span class="b-rar" data-r="${r.rarity}"><svg width=".7em" height=".7em" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 22 12 12 22 2 12z"/></svg>${r.rarity}</span></span></p>
       <button type="button" class="b-close" aria-label="Dismiss ${r.name}">${ICON.x('26')}</button>
-      ${chip}
+      <div class="b-line2">${chip}
       <div class="b-actions">
         <button type="button" class="b-btn b-view cut" aria-label="View ${r.name} in Battle Pass"><span class="cut">View</span></button>
         <button type="button" class="b-btn b-claim cut" aria-label="Claim ${r.name}"><span class="cut">Claim</span></button>
-      </div>
+      </div></div>
     </div></div>`;
     const card = () => $(`card-${keyOf(b.track, b.tier)}`);
     const view = () => {
