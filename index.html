@@ -202,7 +202,7 @@
 
   /* Track label: text + shape + colour, never colour alone. */
   .b-track { grid-area: track; justify-self: start; display: inline-flex; align-items: center; gap: .35em; font-size: var(--e); font-weight: 800;
-    padding: .15em .6em; border-radius: 999px; line-height: 1.2; }
+    padding: .15em .6em; border-radius: 999px; line-height: 1.2; white-space: nowrap; }
   .banner.free .b-track { border: 2px solid var(--free); color: #e6f6ff; }
   .banner.premium .b-track { background: var(--gold); color: #1e1440; }
   .b-title { grid-area: title; font-size: var(--t); font-weight: 800; line-height: 1.05; margin: .12em 0 .14em !important; text-wrap: balance; }
@@ -241,8 +241,9 @@
 
   @media (max-width: 640px) {
     .banner, .banner.compact { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .6em;
-      grid-template-areas: "thumb track close" "thumb title title" "meta meta meta" "actions actions actions"; }
-    .b-thumb, .banner.compact .b-thumb { width: calc(var(--t) * 1.9); align-self: start; }
+      grid-template-areas: "track track close" "thumb title title" "meta meta meta" "actions actions actions"; }
+    .b-track { align-self: center; }
+    .b-thumb, .banner.compact .b-thumb { width: calc(var(--t) * 1.9); margin-top: .3em; }
     .b-meta { margin: .3em 0 .5em; }
     .b-actions { justify-self: stretch; }
     .b-actions .b-btn { flex: 1; }
