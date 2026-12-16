@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Pass · Tiers 51–60 · Earn-moment prototype</title>
+<style>
+  :root {
+    --free: #5EC8FF;
+    --free-panel: #1B2A4E;
+    --gold: #FFC83D;
+    --prem-panel: #2A1B4E;
+    --amber: #FF9B3D;
+    --uncommon: #a5f683;
+    --rare: #90d7ff;
+    --epic: #deafff;
+    --legendary: #ffc17e;
+    --ink: #13183c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100svh;
+    background: var(--ink);
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .cut { clip-path: polygon(0 0, calc(100% - var(--cut, 10px)) 0, 100% var(--cut, 10px), 100% 100%, var(--cut, 10px) 100%, 0 calc(100% - var(--cut, 10px))); }
+
+  /* ---------- Backdrop ---------- */
+  .backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 20% 0%, #403d9c 0%, transparent 58%),
+      radial-gradient(ellipse at 96% 17%, #232368 0%, transparent 63%),
+      linear-gradient(170deg, #252257, #14183b 57%, #11152f); }
+  .backdrop::before { content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(124deg, transparent 0%, transparent 13%, #a29bff0c 13.1%, transparent 15%, transparent 23%);
+    -webkit-mask-image: linear-gradient(#000, transparent 83%); mask-image: linear-gradient(#000, transparent 83%); }
+  .backdrop::after { content: ""; position: absolute; inset: 0 0 55% 0;
+    background: radial-gradient(circle, #afa4ff42 1px, transparent 1.5px); background-size: 23px 23px;
+    -webkit-mask-image: radial-gradient(ellipse at 92% 4%, #000, transparent 55%); mask-image: radial-gradient(ellipse at 92% 4%, #000, transparent 55%); }
+
+  /* ---------- Page ---------- */
+  .wrap {
+    width: min(90vw, 160svh);
+    margin: 0 auto;
+    padding: 5.6svh 0 3em;
+    font-size: clamp(14px, min(1.25vw, 2.222svh), 30px);
+    line-height: 1;
+    display: flex; flex-direction: column; gap: 1em;
+  }
+  header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.2em;
+    border-bottom: 1px solid #aaa6ff45; padding-bottom: .9em; }
+  .eyebrow { display: flex; align-items: center; gap: .6em; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: #e0dbff; }
+  .eyebrow .tag { background: #a4f4ff; color: #202050; font-weight: 900; letter-spacing: .08em; padding: .14em .45em; }
+  h1 { margin: .06em 0 0; font-size: clamp(3rem, 6.5vw, 8rem); line-height: .96; font-weight: 900; text-transform: uppercase;
+    letter-spacing: -.015em; transform: skewX(-6deg); transform-origin: left bottom; text-shadow: 0 5px 0 #15183f; }
+  .xp-panel { --cut: 13px; width: min(100%, 24em); background: #665e9b; padding: 1px; }
+  .xp-panel > div { --cut: 12px; display: flex; align-items: center; gap: .6em; background: #1c1b48; padding: .65em; }
+  .bolt { width: 2.35em; height: 2.35em; flex: none; display: grid; place-items: center; background: #a4f4ff; color: #222352;
+    clip-path: polygon(14% 0, 86% 0, 100% 24%, 100% 76%, 86% 100%, 14% 100%, 0 76%, 0 24%); }
+  .xp-body { flex: 1; min-width: 0; }
+  .xp-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3em .5em; font-weight: 700; text-transform: uppercase; margin-bottom: .35em; }
+  .xp-row .lvl { font-size: 1.2em; }
+  .xp-row .nums { color: #e2deff; }
+  .bar { height: .4em; background: #434171; transform: skewX(-6deg); }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, #8a91ff, #a4f4ff); }
+  .xp-note { margin: .38em 0 0; font-weight: 600; color: #e2deff; }
+
+  .track-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6em; }
+  .track-title { display: flex; align-items: center; gap: .55em; }
+  .track-title h2 { margin: 0; font-size: 1.5em; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; }
+  .claim-all { --cut: 10px; border: 0; padding: 0; background: none; font-weight: 800; text-transform: uppercase; }
+  .claim-all > span { display: flex; align-items: center; gap: .38em; min-height: 44px; padding: .19em .8em; background: #ffe75d; color: #1c1632; }
+  .claim-all:hover > span { background: #fff397; }
+  .claim-all[aria-disabled="true"] { cursor: not-allowed; }
+  .claim-all[aria-disabled="true"] > span { background: #2e2b58; color: #e2deff; }
+  .claim-all .count { background: #2518451c; border-radius: 2px; padding: 0 .35em; }
+
+  /* ---------- Track grid ---------- */
+  .track { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0 .45em; }
+  .rows, .grid { display: grid; grid-template-rows: 2em 9.4em 9.4em; gap: .45em; }
+  .rows { height: 100%; }
+  .rows .tier-label { display: flex; align-items: center; justify-content: center; font-weight: 900; color: #dedaff; font-size: .85em; }
+  .ribbon { --cut: 6px; width: 1.55em; display: flex; align-items: center; justify-content: center; }
+  .ribbon.free { background: #a4e8ff; color: #1c2548; }
+  .ribbon.free span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 900; letter-spacing: .06em; font-size: .9em; }
+  .ribbon.premium { background: #e8ca43; color: #29203b; position: relative; }
+  .ribbon.premium svg { position: absolute; inset: .6em 0; width: 100%; height: calc(100% - 1.2em); }
+  .scroller { overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .scroller:focus-visible { outline: 2px solid #a4f4ff; outline-offset: -2px; }
+  .grid { grid-template-columns: repeat(10, minmax(5.6em, 1fr)); grid-auto-flow: column; }
+  .tier { --cut: 6px; display: flex; align-items: center; justify-content: center; gap: .27em; font-size: 1.22em; font-weight: 500;
+    background: #3e3c78; border-bottom: 2px solid #a39cec70; }
+  .tier.you { background: #a4f4ff; color: #20254b; border-color: #d9fbff; }
+  .tier .you-badge { --cut: 4px; background: #252651; color: #deffff; font-size: max(12px, .55em); font-weight: 900; letter-spacing: .05em; padding: .25em .35em; }
+  .arrow { width: 44px; height: max(44px, 2.75em); border: 0; padding: 0; background: none; color: #edeaff; }
+  .arrow > span { --cut: 8px; display: grid; place-items: center; width: 100%; height: 100%; background: #827cb1; padding: 1px; }
+  .arrow > span > span { --cut: 7px; display: grid; place-items: center; width: 100%; height: 100%; background: #353368; }
+  .arrow:hover > span > span { background: #524d91; }
+  .arrow[aria-disabled="true"] { color: #8f8ab8; cursor: default; }
+  .arrow[aria-disabled="true"] > span > span { background: #26264f; }
+
+  /* ---------- Cards ---------- */
+  .card { position: relative; min-width: 0; outline: none; }
+  .card:focus-visible .frame { outline: 3px solid #fff; outline-offset: -3px; }
+  .frame { --cut: 13px; height: 100%; padding: 2px; display: flex; }
+  .card.free .frame { background: #4d8fc4; }
+  .card.premium .frame { background: #C4A61E; }
+  .inner { --cut: 11px; position: relative; isolation: isolate; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .card.free .inner { background: #22294d; }
+  .card.premium .inner { background: #252146; }
+  .inner::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .card.free .inner::before { background: radial-gradient(ellipse at 50% 50%, #6185e681, transparent 73%); }
+  .card.premium .inner::before { background: radial-gradient(ellipse at 50% 48%, #8764da95, transparent 72%), linear-gradient(150deg, #ede08025, transparent 40%); }
+  .art { flex: 1; min-height: 0; width: 92%; padding-top: .45em; }
+  .art svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 4px #080d325c); }
+  .meta { width: 100%; flex: none; background: #17152f; border-bottom: 4px solid; text-align: left; padding: .45em .35em .3em; }
+  .meta .rarity { margin: 0; font-size: .78em; font-weight: 800; text-transform: uppercase; }
+  .meta .name { margin: .3em 0 0; font-size: .82em; font-weight: 700; line-height: 1.05; min-height: 2.1em; text-wrap: balance; }
+  .r-Uncommon .rarity { color: var(--uncommon); } .r-Uncommon .meta { border-color: var(--uncommon); background-color: #1a2230; }
+  .r-Rare .rarity { color: var(--rare); } .r-Rare .meta { border-color: var(--rare); background-color: #182035; }
+  .r-Epic .rarity { color: var(--epic); } .r-Epic .meta { border-color: var(--epic); background-color: #1e1838; }
+  .r-Legendary .rarity { color: var(--legendary); } .r-Legendary .meta { border-color: var(--legendary); background-color: #241b30; }
+
+  .card.locked .art { opacity: .45; filter: saturate(.5); }
+  .card.locked .inner::before { opacity: .35; }
+  .card.claimed .art { opacity: .8; }
+  .card.claimed .inner::before { opacity: .7; }
+  .card.free.earned .inner { background: #24345e; box-shadow: inset 0 0 1.1em #5ec8ff63; }
+  .card.free.earned { filter: drop-shadow(0 0 5px #5ec8ff55); }
+  .card.premium.earned .inner { background: #373265; box-shadow: inset 0 0 1.1em #ffe27663; }
+  .card.premium.earned { filter: drop-shadow(0 0 6px #ffc83d70); }
+  .card.spotlight .frame { animation: spot 1.2s ease-out; }
+  @keyframes spot { 0%, 40% { box-shadow: inset 0 0 0 4px #fff; } 100% { box-shadow: none; } }
+
+  .status { position: absolute; top: .32em; right: .45em; display: flex; }
+  .badge { width: 1.45em; height: 1.45em; border-radius: 50%; display: grid; place-items: center; }
+  .badge.check { background: #a5f683; color: #15392b; }
+  .badge.lock { background: #12132f; color: #e1e4ff; }
+  .claim-pill { position: absolute; top: 0; right: .32em; min-width: 44px; min-height: 44px; display: grid; place-items: start end;
+    padding: .25em 0 0; border: 0; background: none; font-weight: 800; }
+  .claim-pill > span { border-radius: 999px; padding: .15em .6em; font-size: .9em; }
+  .card.free .claim-pill > span { background: var(--free); color: #0c1f3d; }
+  .card.premium .claim-pill > span { background: var(--gold); color: #2a1b4e; }
+  .claim-pill:hover > span { filter: brightness(1.12); }
+  .claim-pill:focus-visible > span { outline: 2px solid #fff; outline-offset: 2px; }
+  .corner-star { position: absolute; top: .3em; left: .35em; color: var(--gold); filter: drop-shadow(0 1px 2px #0008); }
+
+  /* ---------- Prototype controls ---------- */
+  .controls { --cut: 12px; margin-top: .6em; background: #2b2960; padding: 1px; font-size: .78em; }
+  .controls > div { --cut: 11px; background: #17163a; padding: .9em 1em; display: flex; flex-wrap: wrap; align-items: center; gap: .8em 1.4em; }
+  .controls .label { font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #a9a4e6; }
+  .seg { display: inline-flex; border: 1px solid #5a55a0; border-radius: 6px; overflow: hidden; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: block; padding: .55em .9em; min-height: 44px; display: flex; align-items: center; }
+  .seg input:checked + span { background: #5a55a0; font-weight: 700; }
+  .seg input:focus-visible + span { outline: 2px solid #a4f4ff; outline-offset: -3px; }
+  .btn { border: 1px solid #7a74c8; background: #353368; border-radius: 6px; padding: .55em 1em; min-height: 44px; font-weight: 700; }
+  .btn.primary { background: #a4f4ff; color: #1c2548; border-color: #a4f4ff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .toggle { display: inline-flex; align-items: center; gap: .45em; min-height: 44px; }
+  .toggle input { width: 1.2em; height: 1.2em; accent-color: #a4f4ff; }
+  .cue-log { flex-basis: 100%; color: #c9c5f2; line-height: 1.35; margin: 0; }
+  .cue-log b { color: #fff; }
+
+  /* ---------- Earn banners ---------- */
+  #banners {
+    position: fixed; z-index: 50; top: 8svh; left: 50%; transform: translateX(-50%);
+    width: clamp(min(76vw, 560px), 56vw, 76vw);
+    display: flex; flex-direction: column; gap: 12px; pointer-events: none;
+    --l1: max(28px, 4.074svh);
+    --l2: max(28px, 2.963svh);
+  }
+  .banner { position: relative; pointer-events: auto; border-radius: 6px; color: #fff; box-shadow: 0 10px 30px #05061a99; }
+  .banner.free { background: var(--free-panel); border-left: 10px solid var(--free); animation: free-in .35s ease-out both; }
+  .banner.premium { background: var(--prem-panel); border: 3px solid var(--gold);
+    animation: prem-pop .4s ease-out both, prem-glow 3s ease-in-out .4s infinite; }
+  .banner-body { display: block; width: 100%; text-align: left; border: 0; background: none; padding: .45em calc(56px + 1.2em) .5em .6em; border-radius: inherit; }
+  .banner-body:hover { background: #ffffff0d; }
+  .banner-body:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  .line1 { display: block; font-size: var(--l1); font-weight: 800; line-height: 1.15; }
+  .line1 .rar { display: inline-block; font-size: .62em; font-weight: 800; vertical-align: .15em; padding: .12em .45em; border-radius: 4px;
+    background: #ffffff1f; border: 1px solid #ffffff40; color: #f1efff; letter-spacing: .02em; }
+  .line2 { display: flex; align-items: center; gap: .5em; margin-top: .3em; font-size: var(--l2); }
+  .chip { display: inline-flex; align-items: center; gap: .3em; font-weight: 800; padding: .08em .5em; border-radius: 999px; line-height: 1.2; }
+  .banner.free .chip { border: 2px solid var(--free); color: #fff; }
+  .banner.premium .chip { background: var(--gold); color: #1e1440; }
+  .hint { font-size: .62em; color: #c9c5f2; font-weight: 600; }
+  @media (max-width: 640px) { .hint { display: none; } }
+  .banner-x { position: absolute; top: 0; right: .3em; width: 56px; height: 56px; min-height: calc(var(--l1) * 1.15 + .9em); border: 0; background: none;
+    display: grid; place-items: center; border-radius: 6px; color: #e7e4ff; }
+  .banner-x:hover { background: #ffffff1a; }
+  .banner-x:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+  .banner.legendary::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, #FF9B3Dcc, #FF9B3D33 60%, transparent 75%); animation: amber .4s ease-out both; }
+  .more { align-self: center; pointer-events: auto; background: #12122eee; border: 1px solid #7a74c8; border-radius: 999px; padding: .2em .8em; font-size: var(--l2); font-weight: 800; }
+
+  @keyframes free-in { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+  @keyframes prem-pop { 0% { opacity: 0; transform: scale(.8); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes prem-glow { 0%, 100% { box-shadow: 0 10px 30px #05061a99, 0 0 10px 0 #ffc83d40; } 50% { box-shadow: 0 10px 30px #05061a99, 0 0 30px 6px #ffc83d8c; } }
+  @keyframes amber { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  #edge { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+  #edge.pulse { animation: edge .8s ease-in-out 2; }
+  @keyframes edge { 0%, 100% { box-shadow: inset 0 0 0 0 #ffc83d00; } 50% { box-shadow: inset 0 0 90px 22px #ffc83d99, inset 0 0 0 6px var(--gold); } }
+
+  /* Reduced motion: fade only; Premium keeps a static gold border, no pop, pulses or loop. Sound and haptics stay. */
+  .reduce .banner.free { animation: fade .35s ease-out both; }
+  .reduce .banner.premium { animation: fade .4s ease-out both; box-shadow: 0 10px 30px #05061a99; }
+  .reduce .banner.legendary::after { animation: none; opacity: 0; }
+  .reduce #edge.pulse { animation: none; }
+  .reduce .card.spotlight .frame { animation: none; }
+  .reduce .scroller { scroll-behavior: auto; }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div id="edge" aria-hidden="true"></div>
+<div id="banners" aria-label="Rewards earned"></div>
+<p id="live" class="sr-only" role="status" aria-live="polite"></p>
+
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow"><span class="tag">Zero</span><span>Season 01</span></div>
+      <h1>Battle Pass</h1>
+    </div>
+    <div class="xp-panel cut"><div class="cut">
+      <span class="bolt"><svg width="1.35em" height="1.35em" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 1 3 14h8l-1 9 11-14h-8z"/></svg></span>
+      <div class="xp-body">
+        <div class="xp-row"><span class="lvl" id="lvl">Level 50</span><span class="nums">42,000 / 80,000 XP</span></div>
+        <div class="bar" role="progressbar" aria-label="XP toward next level" aria-valuemin="0" aria-valuemax="80000" aria-valuenow="42000"><span style="width:52.5%"></span></div>
+        <p class="xp-note" id="xp-note">38,000 XP to Level 51</p>
+      </div>
+    </div></div>
+  </header>
+
+  <section aria-labelledby="track-title">
+    <div class="track-head" style="margin-bottom:.6em">
+      <div class="track-title">
+        <svg width="1.25em" height="1.25em" viewBox="0 0 24 24" fill="none" stroke="#a4f4ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
+        <h2 id="track-title">Reward Track</h2>
+      </div>
+      <button type="button" class="claim-all" id="claim-all"><span class="cut">
+        <svg width=".85em" height=".85em" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 1 3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6L5.2 22l1.3-7.5L1 9.1 7.6 8Z"/></svg>
+        Claim All <span class="count" id="claim-count">0</span></span></button>
+    </div>
+
+    <div class="track">
+      <button type="button" class="arrow" id="prev" aria-label="Scroll to earlier tiers" aria-controls="scroller"><span class="cut"><span class="cut">
+        <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></span></span></button>
+      <div class="rows">
+        <div class="tier-label" aria-hidden="true">TIER</div>
+        <div class="ribbon free cut"><span>FREE</span></div>
+        <div class="ribbon premium cut">
+          <svg role="img" aria-label="Premium Battlepass" viewBox="0 0 34 186" preserveAspectRatio="xMidYMid meet">
+            <g transform="translate(17 184) rotate(-90)">
+              <path transform="translate(0 -7) scale(.5833)" fill="currentColor" d="m12 1 3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6L5.2 22l1.3-7.5L1 9.1 7.6 8Z"/>
+              <text x="21" y="0" dominant-baseline="central" textLength="161" lengthAdjust="spacingAndGlyphs" fill="currentColor" font-weight="900" font-size="22" font-family="system-ui, sans-serif">PREMIUM BATTLEPASS</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="scroller" id="scroller" role="region" aria-label="Battle Pass tiers 51 to 60">
+        <div class="grid" id="grid"></div>
+      </div>
+      <button type="button" class="arrow" id="next" aria-label="Scroll to later tiers" aria-controls="scroller"><span class="cut"><span class="cut">
+        <svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></span></span></button>
+    </div>
+  </section>
+
+  <section class="controls cut" aria-label="Prototype controls"><div class="cut">
+    <span class="label">Prototype</span>
+    <div class="seg" role="radiogroup" aria-label="Ownership">
+      <label><input type="radio" name="owner" value="free" checked><span>Free User</span></label>
+      <label><input type="radio" name="owner" value="pass"><span>Pass Owner</span></label>
+    </div>
+    <button type="button" class="btn primary" id="earn">Earn Tier 51</button>
+    <button type="button" class="btn" id="earn3">Earn 3 tiers</button>
+    <button type="button" class="btn" id="reset">Reset</button>
+    <label class="toggle"><input type="checkbox" id="sound" checked> Sound</label>
+    <label class="toggle"><input type="checkbox" id="reduce"> Reduce motion</label>
+    <p class="cue-log" id="cue-log">Pick an ownership, then earn a tier. Switching ownership resets the track to Level 50.</p>
+  </div></section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Data (Store Display Names; see spec "Source findings") ----------
+  const TIERS = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60];
+  const REWARDS = {
+    free: [
+      { name: 'Snow Day', rarity: 'Uncommon', art: 'snow' },
+      { name: 'Shiver', rarity: 'Uncommon', art: 'face' },
+      { name: 'Summit Flag', rarity: 'Uncommon', art: 'flag' },
+      { name: 'Season XP Boost', rarity: 'Uncommon', art: 'xp' },
+      { name: 'Campfire Crew', rarity: 'Rare', art: 'fire' },
+      { name: 'Snowbound Beat', rarity: 'Rare', art: 'music' },
+      { name: 'Yeti Wave', rarity: 'Uncommon', art: 'yeti' },
+      { name: 'Snow Angel', rarity: 'Rare', art: 'angel' },
+      { name: 'Wolf Howl', rarity: 'Uncommon', art: 'wolf' },
+      { name: 'Snow Camo', rarity: 'Rare', art: 'camo' },
+    ],
+    premium: [
+      { name: 'Frost Step', rarity: 'Rare', art: 'step' },
+      { name: 'Northern Lumen', rarity: 'Epic', art: 'lumen' },
+      // Tier 53: banner uses the Store Display Name; the card keeps the longer label.
+      { name: 'Mystery Style', card: 'Mystery Style for Kaia Outfit', rarity: 'Epic', art: 'coat' },
+      { name: 'Crystal Crook', rarity: 'Epic', art: 'crook' },
+      { name: 'Aurora Veil', rarity: 'Epic', art: 'veil' },
+      { name: 'Glitterfall', rarity: 'Epic', art: 'trail' },
+      // Tier 57: neutral fallback until the style name is approved. "TBD"/"Pending" never reach players.
+      { name: 'Premium Reward', rarity: 'Epic', art: 'mystery' },
+      { name: 'Frost Crest', rarity: 'Epic', art: 'crest' },
+      { name: 'Polar Spin', rarity: 'Epic', art: 'spin' },
+      { name: 'Aurora Wing', rarity: 'Legendary', art: 'wing' },
+    ],
+  };
+  const TRACK_LABEL = { free: 'Free', premium: 'Premium Battlepass' };
+  const reward = (track, tier) => REWARDS[track][tier - 51];
+  const keyOf = (track, tier) => `${track}-${tier}`;
+
+  // ---------- Icons ----------
+  const ICON = {
+    star: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 1 3.4 7 7.6 1.1-5.5 5.4 1.3 7.5-6.8-3.6L5.2 22l1.3-7.5L1 9.1 7.6 8Z"/></svg>`,
+    lock: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>`,
+    check: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`,
+    x: s => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+  };
+
+  // ---------- Card art (ported from the Figma code layer) ----------
+  function art(kind) {
+    const ice = `url(#ice-${kind})`, violet = `url(#violet-${kind})`;
+    const spark = (x, y, r, c = '#d8ffff') => `<path fill="${c}" d="M${x} ${y - r}l${r * .24} ${r * .76} ${r * .76} ${r * .24}-${r * .76} ${r * .24}-${r * .24} ${r * .76}-${r * .24}-${r * .76}-${r * .76}-${r * .24} ${r * .76}-${r * .24}z"/>`;
+    const flake = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${size / 25})" stroke="${ice}" stroke-width="4" stroke-linecap="round">${[0, 60, 120].map(a => `<path transform="rotate(${a})" d="M0-25v50m-7-19 7 6 7-6M-7 19l7-6 7 6"/>`).join('')}</g>`;
+    const person = pose => `<g fill="none" stroke="${ice}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><circle cx="62" cy="23" r="9" fill="#f1ffff" stroke="none"/><path d="${pose}"/></g>`;
+    const wrap = camo => `<g transform="rotate(-26 60 57)"><rect x="22" y="36" width="77" height="43" rx="8" fill="${camo ? '#a1c9e7' : violet}"/><path d="M25 45 47 38l19 15 21-14 10 5v13L74 72 53 57 28 66z" fill="${camo ? '#6480a8' : '#64f2f4'}"/><path d="m28 65 22-8 19 13 27-13v12L74 78H29z" fill="${camo ? '#e1efff' : '#4031a1'}"/><ellipse cx="96" cy="57" rx="9" ry="21" fill="${camo ? '#d2e7fd' : '#b7afff'}"/><ellipse cx="98" cy="57" rx="4" ry="13" fill="#242b62"/></g>`;
+    const A = {
+      snow: flake(59, 52, 29) + flake(91, 72, 12) + flake(29, 72, 9) + spark(91, 26, 9) + spark(32, 26, 6),
+      face: `<path fill="${ice}" d="M24 51a36 36 0 0 1 72 0v14L83 83l-27 7-21-10-11-15z"/><path fill="#eefeff" d="M26 49a34 34 0 0 1 68 0l-14-5-14 4-14-4-14 5z"/><path fill="#212c65" d="m37 53 14 3-7 8zm46 0-14 3 7 8z"/><rect x="45" y="67" width="30" height="12" rx="5" fill="#253d74"/><path stroke="#e1fcff" stroke-width="3" d="M50 72h20m-16-4v10m6-10v10m6-10v10"/>` + spark(22, 37, 8) + spark(99, 70, 8),
+      flag: `<path d="M25 29h68v43L59 91 25 72z" fill="#233965" stroke="#81daff" stroke-width="3"/><path d="m33 68 19-27 9 12 8-10 17 25z" fill="${ice}"/><path d="m45 51 7-10 10 14-10-4-5 4zm19 0 5-8 9 13-9-4z" fill="#fff"/><path d="M31 78v12m56-12v12" stroke="#6b8dbd" stroke-width="3"/>` + spark(78, 38, 5),
+      xp: `<path d="m61 12 33 19 3 38-36 23-36-23 3-38z" fill="${ice}"/><path d="m61 19 27 16 2 29-29 19-29-19 2-29z" fill="#194191"/><path d="M40 42h7l5 8 5-8h7l-9 13 9 13h-7l-5-8-5 8h-7l9-13zm27 0h11a8 8 0 0 1 0 16h-5v10h-6zm6 5v6h4a3 3 0 0 0 0-6z" fill="#e8ffff"/>` + spark(97, 27, 10) + spark(21, 70, 6),
+      fire: `<path d="m14 35 80-15 12 53-80 15z" fill="#99d8ff"/><path d="m20 38 70-13 10 44-70 13z" fill="#223569"/><path d="m22 54 23-18 19 9 18-14 16 33-69 16z" fill="#425d9b"/><path d="m42 70 19 3 21-9-22-2z" fill="#ffb15f"/><path d="M57 66c-12-7 2-12 2-24 10 5 8 8 9 12l5-4c9 11-3 19-16 16z" fill="#ff9351"/><path d="M59 66c-4-6 3-8 3-14 6 7 5 11 0 14z" fill="#fff1a4"/>` + spark(79, 42, 6),
+      music: `<circle cx="60" cy="54" r="34" fill="${violet}" stroke="#8edaff" stroke-width="2"/><circle cx="60" cy="54" r="27" fill="none" stroke="#94b8ed"/><circle cx="60" cy="54" r="21" fill="#212a63" stroke="#758ec7"/><path d="M55 64V43l19-6v21c0 6-13 8-13 2 0-3 4-5 8-5V44l-9 3v16c0 6-15 9-15 3 0-4 5-6 10-5z" fill="${ice}"/>` + spark(93, 24, 8),
+      yeti: `<path fill="${ice}" d="m24 86 5-37 10-8 4-16 9 6 15-5 6 8 10-3 8 16 7-16 5 2-2 24-14 18-4 11z"/><path d="m43 55 10-12 20 2 11 13-9 14H50z" fill="#3d67a7"/><path d="m52 54 7 4 7-4 7 4m-16 5h11" stroke="#f5ffff" stroke-width="3" fill="none"/>` + spark(24, 37, 8),
+      angel: `<path d="M59 38C47 18 26 26 20 53l23-8-13 17 24-9m9-15c12-20 33-12 39 15l-23-8 13 17-24-9" fill="${violet}"/>` + person('M61 38v24m0-20L37 55m24-13 24 13M60 62 45 84m15-22 17 22'),
+      wolf: `<path d="m22 64 5-38 20 13 13-4 13 4 20-13 5 38-20 17-18 9-18-9z" fill="${ice}"/><path d="m27 32 14 14-13 10zm66 0L79 46l13 10zM37 59l17 5-6 7zm46 0-17 5 6 7zM51 76h18l-9 8z" fill="#263963"/>` + spark(62, 25, 9),
+      camo: wrap(true),
+      step: person('M59 36 53 59m6-17-17 9-11-11m28 2 12 8 13-13M53 59l20 7 12-10M53 59 48 80l-14 4') + `<path d="M20 89q33 11 76-5" stroke="#78edff" stroke-width="3" fill="none"/>` + spark(86, 76, 7) + spark(26, 66, 7),
+      lumen: `<path d="m40 37-10 8 4 34 13 9h28l14-12 2-31-13-11z" fill="${violet}"/><path d="M43 41V29l16-9 19 10v13" fill="none" stroke="#b6aaff" stroke-width="5"/><path d="m49 43 12-12 14 14-4 27-11 11-11-12z" fill="#263776" stroke="#e3bfff" stroke-width="2"/><path d="m61 37 7 13-6 23-9-17z" fill="${ice}"/><path d="m35 52 8 4 3 23-8-6zm49 0-8 4-3 23 8-6z" fill="#71f8fe"/>` + spark(91, 33, 8),
+      coat: `<path d="m34 39 15-9 3-12 10-5 13 6 3 14 14 8 12 39-15 5-10-26 3 31H38l5-29-12 24-13-6z" fill="${violet}"/><path d="m50 30 4-12 8-5 12 6 2 14-14 20z" fill="#ddf7ff"/><path d="m57 23 7-6 8 7-2 10-8 10-7-11z" fill="#2e3472"/><path d="m61 50 2 39m-23-8h42m-59-8 12 5m54 0 12-4" stroke="#b5dcff" stroke-width="3"/><path d="m43 46 9 7-6 6-7-5m39-8-9 7 6 6 7-5" fill="#71efff"/>`,
+      crook: `<path d="m32 90 5 5 35-53-5-6z" fill="#5745a6" stroke="#ba9cff" stroke-width="2"/><path d="m54 34 10-17 18-6 19 13-7 20-17 10-8-10 15-8 3-9-8-4-10 6-6 12z" fill="${ice}" stroke="#ccfbff" stroke-width="2"/><path d="m64 17 5 12 10-6 3-12 5 16 14-3-7 20-10-8-7 18-8-10 15-8 3-9" fill="#615ad2"/><path d="m34 86 9-2 4-9-8 1m7-7 7-1 5-9-7 1" stroke="#78fcff" stroke-width="3"/>` + spark(98, 52, 8) + spark(53, 25, 7),
+      veil: wrap(false),
+      trail: `<path d="M19 81Q58 86 91 19 85 61 57 76T19 81Z" fill="${violet}"/><path d="M27 85Q62 91 99 34 85 75 61 85T27 85Z" fill="${ice}"/><path d="M20 72Q48 72 72 37 58 71 37 75Z" fill="#a6afff"/>` + spark(84, 19, 10) + spark(99, 36, 13) + spark(66, 34, 7) + spark(97, 68, 6),
+      mystery: `<path d="m60 14 34 19v39L60 92 26 72V33z" fill="${violet}" stroke="#a69be8" stroke-width="2"/><path d="M47 42a13 13 0 1 1 18 12c-5 3-5 5-5 8m0 10v2" stroke="#e6ddff" stroke-width="6" stroke-linecap="round" fill="none"/>` + spark(94, 29, 7),
+      crest: `<path d="m60 14 29 18-5 37-24 22-24-22-5-37z" fill="${violet}" stroke="#b5c6ff" stroke-width="2"/><path d="m60 24 15 28-15 29-15-29z" fill="${ice}"/><path d="M60 24v57l15-29z" fill="#4fa9f2"/><path d="m39 46-14-13 6 27 13 10m37-24 14-13-6 27-13 10" fill="#a8efff"/>` + spark(61, 49, 10),
+      spin: `<ellipse cx="60" cy="77" rx="39" ry="10" stroke="#a995f7" stroke-width="3" fill="none" transform="rotate(-12 60 77)"/>` + person('M61 37 54 59m7-17-24 2-10-8m34 6 19-3 9-10M54 59l-7 20 19 7m-12-27 16 7 11-3') + spark(93, 63, 8),
+      wing: `<path d="m59 45-19-17-28-8 9 24 22 18 7 14h20l7-14 22-18 9-24-28 8-19 17z" fill="${violet}" stroke="#cfbdff" stroke-width="2"/><path d="m12 20 29 8 19 19-27-7zm96 0-29 8-19 19 27-7z" fill="${ice}"/><path d="m24 44 26 12 10 19 10-19 26-12-19 18-7 14H50l-7-14z" fill="#53ebe9"/><path d="m60 43 11 17-11 23-11-23z" fill="#d0ffff"/><path d="m51 76 4 11h10l4-11" stroke="#e4ccff" stroke-width="3" fill="none"/>` + spark(101, 65, 8) + spark(22, 67, 7),
+    };
+    return `<svg aria-hidden="true" viewBox="0 0 120 105"><defs>
+      <linearGradient id="ice-${kind}" x1="0" x2=".9" y1="0" y2="1"><stop stop-color="#edffff"/><stop offset=".45" stop-color="#8defff"/><stop offset="1" stop-color="#477bea"/></linearGradient>
+      <linearGradient id="violet-${kind}" x1="0" x2=".85" y1="0" y2="1"><stop stop-color="#cbb7ff"/><stop offset=".46" stop-color="#7975e7"/><stop offset="1" stop-color="#4443a1"/></linearGradient>
+    </defs>${A[kind]}</svg>`;
+  }
+
+  // ---------- State ----------
+  const S = { owner: 'free', reached: 50, cards: {}, queue: [], seq: 0 };
+  const $ = id => document.getElementById(id);
+  const grid = $('grid'), scroller = $('scroller'), bannersEl = $('banners');
+  const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  $('reduce').checked = reduceMQ.matches;
+  const applyReduce = () => document.documentElement.classList.toggle('reduce', $('reduce').checked);
+  applyReduce();
+  $('reduce').addEventListener('change', applyReduce);
+
+  // ---------- Build track ----------
+  TIERS.forEach((tier, col) => {
+    const t = document.createElement('div');
+    t.className = 'tier cut';
+    t.id = `tier-${tier}`;
+    t.style.gridColumn = col + 1; t.style.gridRow = 1;
+    grid.appendChild(t);
+    ['free', 'premium'].forEach((track, row) => {
+      const r = reward(track, tier);
+      const label = r.card || r.name;
+      const a = document.createElement('article');
+      a.id = `card-${keyOf(track, tier)}`;
+      a.tabIndex = -1;
+      a.className = `card ${track} r-${r.rarity}`;
+      a.style.gridColumn = col + 1; a.style.gridRow = row + 2;
+      a.innerHTML = `<div class="frame cut"><div class="inner cut">
+          <div class="art">${art(r.art)}</div>
+          <div class="meta"><p class="rarity">${r.rarity}</p><p class="name">${label}</p></div>
+        </div></div><div class="slot"></div>`;
+      grid.appendChild(a);
+    });
+  });
+
+  function updateCard(track, tier) {
+    const k = keyOf(track, tier), state = S.cards[k], r = reward(track, tier);
+    const a = $(`card-${k}`);
+    a.classList.remove('locked', 'earned', 'claimed');
+    a.classList.add(state);
+    a.setAttribute('aria-label', `${r.card || r.name}, ${r.rarity}, ${TRACK_LABEL[track]}, Tier ${tier}, ${state === 'earned' ? 'ready to claim' : state}`);
+    const star = track === 'premium' && state !== 'locked' ? `<span class="corner-star">${ICON.star('1.1em')}</span>` : '';
+    let status;
+    if (state === 'earned') {
+      status = `<button type="button" class="claim-pill" data-track="${track}" data-tier="${tier}" aria-label="Claim ${r.card || r.name}, ${TRACK_LABEL[track]}, Tier ${tier}"><span>Claim</span></button>`;
+    } else if (state === 'claimed') {
+      status = `<span class="status"><span class="badge check">${ICON.check('.86em')}</span></span>`;
+    } else {
+      // Locked cards show the lock icon and nothing else: no glow, no pill, no badge, no animation.
+      status = `<span class="status"><span class="badge lock">${ICON.lock('.86em')}</span></span>`;
+    }
+    a.querySelector('.slot').innerHTML = star + status;
+  }
+  const updateAllCards = () => TIERS.forEach(t => { updateCard('free', t); updateCard('premium', t); });
+
+  function updateHeader() {
+    $('lvl').textContent = `Level ${S.reached}`;
+    $('xp-note').textContent = `38,000 XP to Level ${S.reached + 1}`;
+    TIERS.forEach(t => {
+      const el = $(`tier-${t}`);
+      const you = t === S.reached;
+      el.classList.toggle('you', you);
+      el.innerHTML = you ? `${t}<span class="you-badge cut">YOU</span>` : `${t}`;
+      if (you) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+    });
+    const next = S.reached + 1;
+    $('earn').textContent = next <= 60 ? `Earn Tier ${next}` : 'Tier 60 reached';
+    $('earn').disabled = next > 60;
+    $('earn3').disabled = next > 60;
+    const claimable = Object.values(S.cards).filter(s => s === 'earned').length;
+    $('claim-count').textContent = claimable;
+    $('claim-all').setAttribute('aria-disabled', String(!claimable));
+  }
+
+  // ---------- Cues: sound, haptics, edge pulse ----------
+  let ctx;
+  function audio() {
+    if (!$('sound').checked) return null;
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(c, { f, t0, dur, type = 'sine', gain = .2, f2 }) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, c.currentTime + t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, c.currentTime + t0 + dur);
+    g.gain.setValueAtTime(0.0001, c.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(gain, c.currentTime + t0 + .01);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t0 + dur);
+    o.connect(g).connect(c.destination);
+    o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + dur + .02);
+  }
+  function playFree() { // one soft tick-chime, 0.3 s
+    const c = audio(); if (!c) return false;
+    tone(c, { f: 1320, t0: 0, dur: .3, gain: .08 });
+    tone(c, { f: 2640, t0: 0, dur: .12, gain: .03 });
+    return true;
+  }
+  function playPremium() { // rising three-note chime, sparkle tail, low swell, 1.1 s
+    const c = audio(); if (!c) return false;
+    [[1047, 0], [1319, .12], [1568, .24]].forEach(([f, t]) => {
+      tone(c, { f, t0: t, dur: .45, type: 'triangle', gain: .22 });
+      tone(c, { f: f * 2, t0: t, dur: .25, gain: .05 });
+    });
+    [.42, .52, .6, .7, .78, .88, .95].forEach((t, i) => tone(c, { f: 2600 + (i % 3) * 650, t0: t, dur: .15, gain: .045 }));
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 131; g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.2, c.currentTime + .5);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.1);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 1.12);
+    return true;
+  }
+  function haptics() { // two 120 ms pulses
+    let sent = false;
+    if (navigator.vibrate) sent = navigator.vibrate([120, 100, 120]) || sent;
+    for (const pad of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+      const act = pad && pad.vibrationActuator;
+      if (!act || !act.playEffect) continue;
+      const pulse = () => act.playEffect('dual-rumble', { duration: 120, strongMagnitude: .7, weakMagnitude: .7 }).catch(() => {});
+      pulse(); setTimeout(pulse, 220); sent = true;
+    }
+    return sent;
+  }
+  function edgePulse() {
+    const e = $('edge');
+    e.classList.remove('pulse'); void e.offsetWidth; e.classList.add('pulse');
+  }
+
+  function fireCues(b) {
+    const r = reward(b.track, b.tier);
+    const reduced = $('reduce').checked;
+    if (b.track === 'premium') {
+      const sound = playPremium();
+      const buzz = haptics();
+      if (!reduced) edgePulse();
+      return `<b>Premium Battlepass · Tier ${b.tier}</b>: ${reduced ? 'fade-in, static gold border' : '0.4 s pop, 2 × 0.8 s gold edge pulse, 3 s border glow loop'}${r.rarity === 'Legendary' && !reduced ? ', 0.4 s amber swell' : ''}; ` +
+        `chime 1.1 s ${sound ? 'played' : '(sound off)'}; haptics 2 × 120 ms ${buzz ? 'requested (felt only on phones and controllers that support it)' : '(not supported in this browser)'}.`;
+    }
+    const sound = playFree();
+    return `<b>Free · Tier ${b.tier}</b>: ${reduced ? 'fade-in' : '0.35 s slide-down'}; tick 0.3 s ${sound ? 'played' : '(sound off)'}; no haptics.`;
+  }
+
+  // ---------- Banners ----------
+  function bannerEl(b) {
+    const r = reward(b.track, b.tier);
+    const el = document.createElement('div');
+    el.className = `banner ${b.track}${r.rarity === 'Legendary' ? ' legendary' : ''}`;
+    el.dataset.id = b.id;
+    const chip = b.track === 'premium'
+      ? `<span class="chip">${ICON.star('.85em')}Premium Battlepass</span>`
+      : `<span class="chip">Free</span>`;
+    el.innerHTML = `
+      <button type="button" class="banner-body" aria-label="${r.name}, Tier ${b.tier}, ${r.rarity}, ${TRACK_LABEL[b.track]}. View in Battle Pass">
+        <span class="line1">${r.name} · Tier ${b.tier} · <span class="rar">${r.rarity}</span></span>
+        <span class="line2">${chip}<span class="hint">View in Battle Pass</span></span>
+      </button>
+      <button type="button" class="banner-x" aria-label="Dismiss ${r.name} banner">${ICON.x('28')}</button>`;
+    el.querySelector('.banner-body').addEventListener('click', () => {
+      dismiss(b.id);
+      const card = $(`card-${keyOf(b.track, b.tier)}`);
+      card.scrollIntoView({ behavior: $('reduce').checked ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+      card.focus({ preventScroll: true });
+      card.classList.remove('spotlight'); void card.offsetWidth; card.classList.add('spotlight');
+    });
+    el.querySelector('.banner-x').addEventListener('click', () => dismiss(b.id));
+    return el;
+  }
+
+  function renderBanners() {
+    // At most two banners show; Premium sits on top. The rest wait in the queue.
+    const visible = S.queue.slice(0, 2).sort((a, b) => (a.track === 'premium' ? 0 : 1) - (b.track === 'premium' ? 0 : 1));
+    const ids = new Set(visible.map(b => String(b.id)));
+    bannersEl.querySelectorAll('.banner').forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
+    const logs = [], spoken = [];
+    visible.forEach((b, i) => {
+      let el = bannersEl.querySelector(`.banner[data-id="${b.id}"]`);
+      if (!el) {
+        el = bannerEl(b);
+        bannersEl.appendChild(el);
+        if (!b.shown) {
+          b.shown = true;
+          logs.push(fireCues(b));
+          const r = reward(b.track, b.tier);
+          spoken.push(`${r.name}, Tier ${b.tier}, ${r.rarity}, ${TRACK_LABEL[b.track]}.`);
+        }
+      }
+      el.style.order = i; // CSS order keeps running animations intact.
+    });
+    let more = bannersEl.querySelector('.more');
+    const extra = S.queue.length - visible.length;
+    if (extra > 0) {
+      if (!more) { more = document.createElement('div'); more.className = 'more'; bannersEl.appendChild(more); }
+      more.style.order = 3;
+      more.textContent = `+${extra} more`;
+    } else if (more) more.remove();
+    if (logs.length) $('cue-log').innerHTML = logs.join('<br>');
+    if (spoken.length) $('live').textContent = `Reward earned: ${spoken.join(' ')}`;
+  }
+
+  function dismiss(id) {
+    S.queue = S.queue.filter(b => b.id !== id);
+    renderBanners();
+  }
+
+  // ---------- Actions ----------
+  function earnNext() {
+    if (S.reached >= 60) return;
+    const tier = ++S.reached;
+    S.cards[keyOf('free', tier)] = 'earned';
+    if (S.owner === 'pass') {
+      S.cards[keyOf('premium', tier)] = 'earned';
+      S.queue.push({ id: ++S.seq, track: 'premium', tier });
+      updateCard('premium', tier);
+    }
+    // A Free User never earns Premium: that card stays locked and untouched.
+    S.queue.push({ id: ++S.seq, track: 'free', tier });
+    updateCard('free', tier);
+    updateHeader();
+    renderBanners();
+  }
+
+  function claim(keys) {
+    keys.forEach(k => { S.cards[k] = 'claimed'; });
+    const set = new Set(keys);
+    S.queue = S.queue.filter(b => !set.has(keyOf(b.track, b.tier)));
+    keys.forEach(k => { const [track, tier] = k.split('-'); updateCard(track, Number(tier)); });
+    updateHeader();
+    renderBanners();
+  }
+
+  function reset() {
+    S.reached = 50; S.queue = [];
+    TIERS.forEach(t => { S.cards[keyOf('free', t)] = 'locked'; S.cards[keyOf('premium', t)] = 'locked'; });
+    bannersEl.innerHTML = '';
+    updateAllCards(); updateHeader(); renderBanners();
+    scroller.scrollLeft = 0; syncArrows();
+  }
+
+  grid.addEventListener('click', e => {
+    const pill = e.target.closest('.claim-pill');
+    if (!pill) return;
+    const k = keyOf(pill.dataset.track, pill.dataset.tier);
+    const r = reward(pill.dataset.track, Number(pill.dataset.tier));
+    claim([k]);
+    $(`card-${k}`).focus({ preventScroll: true });
+    $('live').textContent = `${r.card || r.name} claimed.`;
+  });
+  $('claim-all').addEventListener('click', () => {
+    const keys = Object.keys(S.cards).filter(k => S.cards[k] === 'earned');
+    if (!keys.length) return;
+    claim(keys);
+    $('live').textContent = `${keys.length} rewards claimed.`;
+  });
+  $('earn').addEventListener('click', earnNext);
+  $('earn3').addEventListener('click', () => { for (let i = 0; i < 3; i++) earnNext(); });
+  $('reset').addEventListener('click', () => { reset(); $('cue-log').textContent = 'Track reset to Level 50.'; });
+  document.querySelectorAll('input[name="owner"]').forEach(r => r.addEventListener('change', () => {
+    S.owner = r.value; reset();
+    $('cue-log').textContent = `Now playing as a ${r.value === 'pass' ? 'Pass Owner: each tier earns a Free and a Premium Battlepass reward' : 'Free User: Premium Battlepass cards stay locked'}. Track reset to Level 50.`;
+  }));
+
+  // ---------- Track scrolling (never dismisses banners) ----------
+  function syncArrows() {
+    const left = scroller.scrollLeft > 1;
+    const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
+    $('prev').setAttribute('aria-disabled', String(!left));
+    $('next').setAttribute('aria-disabled', String(!right));
+    if (left || right) scroller.tabIndex = 0; else scroller.removeAttribute('tabindex');
+  }
+  function step(dir) {
+    const a = $('tier-51'), b = $('tier-52');
+    const w = b.getBoundingClientRect().left - a.getBoundingClientRect().left;
+    if (w <= 0) return;
+    const idx = dir < 0 ? Math.ceil(scroller.scrollLeft / w - .01) - 1 : Math.floor(scroller.scrollLeft / w + .01) + 1;
+    scroller.scrollTo({ left: Math.max(0, idx * w) });
+  }
+  $('prev').addEventListener('click', () => { if ($('prev').getAttribute('aria-disabled') !== 'true') step(-1); });
+  $('next').addEventListener('click', () => { if ($('next').getAttribute('aria-disabled') !== 'true') step(1); });
+  scroller.addEventListener('scroll', syncArrows, { passive: true });
+  new ResizeObserver(syncArrows).observe(scroller);
+
+  reset();
+})();
+</script>
+</body>
+</html>
